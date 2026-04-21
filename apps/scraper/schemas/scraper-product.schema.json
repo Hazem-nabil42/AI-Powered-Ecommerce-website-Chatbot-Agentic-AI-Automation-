@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dlild.com/schemas/scraper-product.schema.json",
+  "title": "ScrapedProductPayload",
+  "description": "Canonical output contract for the dlild.com scraper engine. Every normalized product must validate against this schema before being accepted as output.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "platform",
+    "source_product_id",
+    "source_url",
+    "source_category_label",
+    "mapped_static_category",
+    "title_ar",
+    "currency",
+    "price_current",
+    "discount_percentage",
+    "deal_expires_at",
+    "image_url",
+    "gallery_urls",
+    "extraction_meta"
+  ],
+  "properties": {
+    "platform": {
+      "type": "string",
+      "enum": ["amazon", "noon"],
+      "description": "Source store identifier."
+    },
+    "source_product_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "Product identifier from the source platform."
+    },
+    "source_url": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 1000,
+      "description": "Canonical product URL on the source platform."
+    },
+    "affiliate_url": {
+      "type": ["string", "null"],
+      "format": "uri",
+      "maxLength": 1000,
+      "description": "Affiliate/tracking URL when available. Optional for platforms that support it."
+    },
+    "source_category_label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "description": "Raw category label extracted from the source page (Arabic)."
+    },
+    "mapped_static_category": {
+      "type": "string",
+      "enum": [
+        "جوالات",
+        "إلكترونيات",
+        "ملابس",
+        "جمال وعناية",
+        "أحذية",
+        "أجهزة منزلية",
+        "ساعات",
+        "أدوات مطبخ",
+        "إكسسوارات الجوالات",
+        "مستلزمات أطفال",
+        "مستلزمات سيارات",
+        "منوعات"
+      ],
+      "description": "Resolved static Arabic category from the taxonomy mapper."
+    },
+    "title_ar": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 512,
+      "description": "Product title in Arabic."
+    },
+    "title_en": {
+      "type": ["string", "null"],
+      "maxLength": 512,
+      "description": "Product title in English (optional)."
+    },
+    "description_ar": {
+      "type": ["string", "null"],
+      "maxLength": 20000,
+      "description": "Product description in Arabic (optional)."
+    },
+    "brand": {
+      "type": ["string", "null"],
+      "maxLength": 255,
+      "description": "Brand name (optional)."
+    },
+    "currency": {
+      "type": "string",
+      "enum": ["SAR"],
+      "description": "Currency code. Always SAR for Amazon.sa."
+    },
+    "price_current": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Current listed price in minor units (halalas). 1 SAR = 100 halalas."
+    },
+    "price_original": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "Original/list price in minor units (halalas). Null when no discount exists."
+    },
+    "discount_percentage": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Discount as nearest integer percentage. 0 for non-deal products."
+    },
+    "deal_expires_at": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "ISO 8601 datetime for deal expiration. Null if unknown or not a deal."
+    },
+    "rating_value": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 5,
+      "description": "Product rating out of 5 (optional)."
+    },
+    "rating_count": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "Number of customer reviews/ratings (optional)."
+    },
+    "image_url": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 1000,
+      "description": "Main product hero image URL."
+    },
+    "image_alt_text": {
+      "type": ["string", "null"],
+      "maxLength": 255,
+      "description": "Alt text for the main image (optional)."
+    },
+    "gallery_urls": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url"],
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 1000,
+            "description": "Gallery image URL."
+          },
+          "alt_text": {
+            "type": ["string", "null"],
+            "maxLength": 255,
+            "description": "Gallery image alt text (optional)."
+          },
+          "sort_order": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Display ordering index."
+          }
+        }
+      },
+      "description": "Product gallery images."
+    },
+    "slug": {
+      "type": ["string", "null"],
+      "maxLength": 180,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "SEO-friendly URL slug (optional)."
+    },
+    "extraction_meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scraped_at",
+        "parser_version",
+        "tls_profile",
+        "user_agent_hash",
+        "source_latency_ms"
+      ],
+      "properties": {
+        "scraped_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of when the product was scraped."
+        },
+        "parser_version": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Parser release identifier (e.g., amazon_parser_v1.0.0)."
+        },
+        "tls_profile": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "TLS/browser profile identifier used during extraction."
+        },
+        "user_agent_hash": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Hash of the user-agent string used for the request."
+        },
+        "source_latency_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Time in milliseconds from request send to response received."
+        },
+        "http_status": {
+          "type": ["integer", "null"],
+          "minimum": 100,
+          "maximum": 599,
+          "description": "HTTP response status code from the source (optional)."
+        },
+        "confidence_score": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Extraction confidence signal, 0.0 (low) to 1.0 (high). Optional."
+        }
+      },
+      "description": "Telemetry and audit data for the extraction process."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "platform": { "const": "amazon" }
+        },
+        "required": ["platform"]
+      },
+      "then": {
+        "properties": {
+          "source_product_id": {
+            "pattern": "^[A-Z0-9]{10}$",
+            "description": "Amazon ASIN: exactly 10 uppercase alphanumeric characters."
+          }
+        }
+      }
+    }
+  ]
+}

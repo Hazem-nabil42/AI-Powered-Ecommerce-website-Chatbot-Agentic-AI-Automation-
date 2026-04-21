@@ -1,0 +1,199 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: dlild_db
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: dlild
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  neo4j:
+    image: neo4j:5-community
+    container_name: dlild_neo4j
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      - NEO4J_AUTH=neo4j/dlild_secret_password
+    volumes:
+      - neo4j_data:/data
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: dlild_n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=0.0.0.0
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - NODE_ENV=production
+      - WEBHOOK_URL=http://localhost:5678/
+      - GENERIC_TIMEZONE=Asia/Riyadh
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  redis:
+    image: redis:7-alpine
+    container_name: dlild_redis
+    ports:
+      - "6379:6379"
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: amazonscraping-app:latest
+    container_name: dlild_backend
+    entrypoint: /app/entrypoint.sh
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/app
+      - /app/frontend/node_modules
+      - /app/venv
+      - /app/.git
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - DB_NAME=dlild
+      - DB_USER=postgres
+      - DB_PASSWORD=root
+      - DB_HOST=db
+      - DB_PORT=5432
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - DATABASE=postgres
+      - ALLOWED_HOSTS=localhost,127.0.0.1,backend
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USERNAME=neo4j
+      - NEO4J_PASSWORD=dlild_secret_password
+    depends_on:
+      - db
+      - redis
+      - neo4j
+
+  celery_worker:
+    image: amazonscraping-app:latest
+    container_name: dlild_celery_worker
+    entrypoint: /app/entrypoint.sh
+    command: celery -A config worker -l info
+    volumes:
+      - .:/app
+      - /app/frontend/node_modules
+      - /app/venv
+      - /app/.git
+    env_file:
+      - .env
+    environment:
+      - DB_NAME=dlild
+      - DB_USER=postgres
+      - DB_PASSWORD=root
+      - DB_HOST=db
+      - DB_PORT=5432
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - DATABASE=postgres
+      - ALLOWED_HOSTS=localhost,127.0.0.1,backend
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USERNAME=neo4j
+      - NEO4J_PASSWORD=dlild_secret_password
+    depends_on:
+      - db
+      - redis
+      - neo4j
+
+  worker_browser:
+    image: amazonscraping-app:latest
+    container_name: dlild_worker_browser
+    entrypoint: /app/entrypoint.sh
+    command: [ "sh", "-c", "Xvfb :99 -screen 0 1280x1024x24 -nolisten tcp & sleep 2; celery -A config worker -Q ingest_noon --concurrency=1 -l info" ]
+    volumes:
+      - .:/app
+      - /app/frontend/node_modules
+      - /app/venv
+      - /app/.git
+    env_file:
+      - .env
+    environment:
+      - DB_NAME=dlild
+      - DB_USER=postgres
+      - DB_PASSWORD=root
+      - DB_HOST=db
+      - DB_PORT=5432
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - DATABASE=postgres
+      - ALLOWED_HOSTS=localhost,127.0.0.1,backend
+      - DISPLAY=:99
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USERNAME=neo4j
+      - NEO4J_PASSWORD=dlild_secret_password
+    depends_on:
+      - db
+      - redis
+      - neo4j
+
+  celery_beat:
+    image: amazonscraping-app:latest
+    container_name: dlild_celery_beat
+    entrypoint: /app/entrypoint.sh
+    command: celery -A config beat -l info
+    volumes:
+      - .:/app
+      - /app/frontend/node_modules
+      - /app/venv
+      - /app/.git
+    env_file:
+      - .env
+    environment:
+      - DB_NAME=dlild
+      - DB_USER=postgres
+      - DB_PASSWORD=root
+      - DB_HOST=db
+      - DB_PORT=5432
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - DATABASE=postgres
+      - ALLOWED_HOSTS=localhost,127.0.0.1,backend
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USERNAME=neo4j
+      - NEO4J_PASSWORD=dlild_secret_password
+    depends_on:
+      - db
+      - redis
+      - neo4j
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=http://localhost:8000
+        - NEXT_PUBLIC_APP_URL=https://dlild.com
+        - NEXT_PUBLIC_GA_ID=${NEXT_PUBLIC_GA_ID:-}
+        - DJANGO_API_URL=http://backend:8000
+    container_name: dlild_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - DJANGO_INTERNAL_URL=http://backend:8000
+      - API_URL=http://backend:8000
+      - DJANGO_API_URL=http://backend:8000
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      - NEXT_PUBLIC_APP_URL=https://dlild.com
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  neo4j_data:
+  n8n_data:

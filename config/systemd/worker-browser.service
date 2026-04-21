@@ -1,0 +1,13 @@
+[Unit]
+Description=Celery Browser Worker (Noon)
+After=network.target redis.service postgresql.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/dlild
+ExecStart=/usr/bin/xvfb-run --auto-servernum /opt/dlild/venv/bin/celery -A config worker -Q ingest_noon --concurrency=1 -l info
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

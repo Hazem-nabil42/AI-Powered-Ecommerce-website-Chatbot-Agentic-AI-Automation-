@@ -1,0 +1,26 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;max-width:1100px;">
+  <div style="padding:16px;border:1px solid #d0d7de;border-radius:8px;background:#fff;">
+    <h3>محادثات اليوم</h3>
+    <p style="font-size:28px;margin:0;">{{ stats.conversations }}</p>
+  </div>
+  <div style="padding:16px;border:1px solid #d0d7de;border-radius:8px;background:#fff;">
+    <h3>رسائل اليوم</h3>
+    <p style="font-size:28px;margin:0;">{{ stats.messages }}</p>
+  </div>
+  <div style="padding:16px;border:1px solid #d0d7de;border-radius:8px;background:#fff;">
+    <h3>متوسط زمن الاستجابة</h3>
+    <p style="font-size:28px;margin:0;">{{ stats.avg_latency_ms }}ms</p>
+  </div>
+  <div style="padding:16px;border:1px solid #d0d7de;border-radius:8px;background:#fff;">
+    <h3>استهلاك التوكنز</h3>
+    <p style="font-size:28px;margin:0;">{{ stats.tokens_used }}</p>
+  </div>
+</div>
+<div style="margin-top:24px;padding:16px;border:1px solid #d0d7de;border-radius:8px;background:#fff;max-width:1100px;">
+  <h3>الأخطاء المسجلة اليوم</h3>
+  <p style="font-size:28px;margin:0;">{{ stats.error_count }}</p>
+</div>
+{% endblock %}
